@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#07111f" />
+    <title>IMU 实时数据台</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div>
+            <p class="eyebrow">LOCAL SENSOR CONSOLE</p>
+            <h1>IMU 实时数据台</h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div
+            id="connectionBadge"
+            class="connection-badge is-waiting"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connectionText">正在连接</span>
+          </div>
+          <a
+            id="downloadCsv"
+            class="download-button is-disabled"
+            href="/api/csv"
+            download
+            aria-disabled="true"
+          >
+            <span aria-hidden="true">↓</span>
+            下载 CSV
+          </a>
+        </div>
+      </header>
+
+      <main>
+        <section class="metric-grid" aria-label="实时采集状态">
+          <article class="metric-card metric-source">
+            <p class="metric-label">数据源</p>
+            <p id="sourceValue" class="metric-value text-value">等待数据</p>
+            <p id="sourceDetail" class="metric-footnote">尚未收到数据包</p>
+          </article>
+          <article class="metric-card">
+            <p class="metric-label">实时包率</p>
+            <p class="metric-value"><span id="rateValue">0.0</span><small>Hz</small></p>
+            <p class="metric-footnote">近 2 秒滑动估算</p>
+          </article>
+          <article class="metric-card">
+            <p class="metric-label">当前解析器</p>
+            <p id="parserValue" class="metric-value text-value">—</p>
+            <p class="metric-footnote">ASCII / WitMotion / Raw</p>
+          </article>
+          <article class="metric-card">
+            <p class="metric-label">已收数据包</p>
+            <p id="totalValue" class="metric-value">0</p>
+            <p class="metric-footnote">本次采集累计</p>
+          </article>
+          <article class="metric-card metric-warning">
+            <p class="metric-label">解析异常</p>
+            <p id="anomalyValue" class="metric-value">0</p>
+            <p class="metric-footnote">packet_ok = false</p>
+          </article>
+          <article class="metric-card metric-warning">
+            <p class="metric-label">丢弃 / 积压</p>
+            <p id="droppedValue" class="metric-value">0</p>
+            <p class="metric-footnote">设备或界面队列</p>
+          </article>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="chart-stack">
+            <article class="panel chart-panel">
+              <header class="panel-heading">
+                <div>
+                  <p class="panel-kicker">ACCELERATION</p>
+                  <h2>三轴加速度 <span>g</span></h2>
+                </div>
+                <div class="value-legend" aria-label="最新加速度值">
+                  <span class="axis-x">X <b id="axValue">—</b></span>
+                  <span class="axis-y">Y <b id="ayValue">—</b></span>
+                  <span class="axis-z">Z <b id="azValue">—</b></span>
+                </div>
+              </header>
+              <div class="canvas-wrap">
+                <canvas
+                  id="accelChart"
+                  role="img"
+                  aria-label="ax、ay、az 实时曲线"
+                ></canvas>
+              </div>
+            </article>
+
+            <article class="panel chart-panel">
+              <header class="panel-heading">
+                <div>
+                  <p class="panel-kicker">ANGULAR VELOCITY</p>
+                  <h2>三轴角速度 <span>°/s</span></h2>
+                </div>
+                <div class="value-legend" aria-label="最新角速度值">
+                  <span class="axis-x">X <b id="gxValue">—</b></span>
+                  <span class="axis-y">Y <b id="gyValue">—</b></span>
+                  <span class="axis-z">Z <b id="gzValue">—</b></span>
+                </div>
+              </header>
+              <div class="canvas-wrap">
+                <canvas
+                  id="gyroChart"
+                  role="img"
+                  aria-label="gx、gy、gz 实时曲线"
+                ></canvas>
+              </div>
+            </article>
+
+            <article class="panel chart-panel">
+              <header class="panel-heading">
+                <div>
+                  <p class="panel-kicker">ORIENTATION</p>
+                  <h2>姿态角 <span>°</span></h2>
+                </div>
+                <div class="value-legend" aria-label="最新姿态角">
+                  <span class="axis-x">R <b id="rollValue">—</b></span>
+                  <span class="axis-y">P <b id="pitchValue">—</b></span>
+                  <span class="axis-z">Y <b id="yawValue">—</b></span>
+                </div>
+              </header>
+              <div class="canvas-wrap">
+                <canvas
+                  id="angleChart"
+                  role="img"
+                  aria-label="roll、pitch、yaw 实时曲线"
+                ></canvas>
+              </div>
+            </article>
+          </div>
+
+          <aside class="panel raw-panel" aria-labelledby="rawTitle">
+            <header class="panel-heading raw-heading">
+              <div>
+                <p class="panel-kicker">RAW STREAM</p>
+                <h2 id="rawTitle">最近原始帧</h2>
+              </div>
+              <span class="frame-counter"><b id="rawCount">0</b> / 20</span>
+            </header>
+            <ol id="rawFrames" class="raw-list" aria-live="polite">
+              <li class="empty-state">
+                <span class="empty-pulse" aria-hidden="true"></span>
+                <strong>等待数据流</strong>
+                <small>连接设备后，原始帧将显示在这里</small>
+              </li>
+            </ol>
+          </aside>
+        </section>
+      </main>
+
+      <footer class="footer-note">
+        <span id="lastUpdateValue">暂无数据</span>
+        <span class="footer-divider" aria-hidden="true"></span>
+        <span>保留最近 1000 个数据点，界面以 25 Hz 批量刷新</span>
+        <span class="footer-divider" aria-hidden="true"></span>
+        <span>IMU 用于姿态与运动分析，不代表真实三维位置</span>
+      </footer>
+    </div>
+
+    <noscript>此页面需要 JavaScript 才能显示实时数据。</noscript>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+请实现一个 Python 项目 imu_recorder，用于检测并采集 IMU/陀螺仪的实时数据。硬件具体型号未知，来自天猫商品 https://detail.tmall.com/item.htm?id=723976837857&skuId=5200355858329，因此代码必须支持自动检测 USB 串口、自动尝试波特率、BLE 扫描和 BLE Notify 订阅。项目需要能将数据保存为统一 CSV，并判断设备是否具备实时传输能力。
+
+请实现以下能力：
+1. python -m imu_recorder detect
+   - 列出 USB 串口
+   - 扫描 BLE 设备
+   - 生成 data/detect_report.json
+2. python -m imu_recorder capture-serial --port COM3 --baud auto --duration 60 --out data/imu.csv
+   - 自动尝试 9600、19200、38400、57600、115200、230400、460800、500000、921600、1000000
+   - 持续读取数据，不永久阻塞
+   - 保存统一 CSV
+3. python -m imu_recorder scan-ble --seconds 10
+   - 打印 BLE 名称、地址、RSSI、服务 UUID
+4. python -m imu_recorder capture-ble --name WT --duration 60 --out data/imu_ble.csv
+   - 连接 BLE
+   - 枚举 GATT services/characteristics
+   - 自动尝试所有 notify characteristic
+   - 保存收到的 notification bytes
+5. 内置 parser：
+   - ASCII parser：解析逗号/空格分隔的数字行
+   - WitMotion parser：解析常见 0x55 11-byte 帧，支持 0x51 加速度、0x52 角速度、0x53 姿态角，校验 sum(frame[0:10]) & 0xFF == frame[10]
+   - Raw parser：未知协议时保存 raw_hex，不崩溃
+6. CSV 字段：
+   pc_time_iso,pc_time_ns,elapsed_s,source_type,source_id,packet_index,parser,packet_ok,raw_hex,raw_text,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,roll_deg,pitch_deg,yaw_deg,qw,qx,qy,qz,temp_c,rssi,notes
+7. 采集结束生成 data/capture_report.json，字段包括：
+   transmission_capable: true / partial / false / unknown
+   best_source_type, best_source_id, baudrate, parser, duration_s, packets_received, packets_parsed_ok, bytes_received, estimated_packet_rate_hz, fields_detected, recommendation
+8. 单元测试：
+   - WitMotion 0x55 帧解析
+   - ASCII 行解析
+   - 未知二进制 raw 保存
+9. 可选 --web：FastAPI + WebSocket + 本地 HTML，实时显示 ax/ay/az、gx/gy/gz、roll/pitch/yaw、包率和最近原始帧。
+
+注意：本项目只做 IMU 数据收集，不要承诺用陀螺仪单独生成真实 x/y/z 轨迹。IMU 可用于姿态、角速度、加速度和行为分析，后续真实三维轨迹应来自摄像头/UWB/GNSS。

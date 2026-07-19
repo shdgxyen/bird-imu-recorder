@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>鸟类携带装置数据可视化 Demo</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --line: #334155;
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --card-radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top left, #1e3a8a 0, #0f172a 36%, #020617 100%);
+    }
+    header {
+      padding: 28px clamp(16px, 4vw, 46px) 16px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 4vw, 42px);
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      color: var(--muted);
+      max-width: 1000px;
+      line-height: 1.65;
+      margin: 0;
+    }
+    main {
+      padding: 0 clamp(16px, 4vw, 46px) 36px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(17, 24, 39, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: var(--card-radius);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.28);
+      backdrop-filter: blur(12px);
+    }
+    .controls {
+      padding: 18px;
+      position: sticky;
+      top: 14px;
+    }
+    .controls h2,
+    .viz h2,
+    .info h2 {
+      font-size: 16px;
+      margin: 0 0 12px;
+      letter-spacing: 0.02em;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 0 0 14px;
+    }
+    label {
+      display: block;
+      color: #cbd5e1;
+      font-size: 13px;
+      margin: 14px 0 7px;
+    }
+    select, input[type="number"], input[type="range"], input[type="file"] {
+      width: 100%;
+    }
+    select, input[type="number"] {
+      color: var(--text);
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 11px;
+      outline: none;
+    }
+    input[type="file"] {
+      color: var(--muted);
+      font-size: 12px;
+      background: #0b1220;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #06121f;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+    }
+    button.secondary {
+      color: var(--text);
+      background: #0b1220;
+      border: 1px solid var(--line);
+    }
+    button.warn { background: linear-gradient(135deg, #fbbf24, #fb7185); }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: rgba(15,23,42,0.86);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { margin-top: 3px; font-weight: 800; font-size: 17px; }
+    .viz {
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .viz-top {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .legend-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    #plot3d, #heatmap {
+      min-height: 520px;
+      width: 100%;
+    }
+    #heatmap { min-height: 460px; }
+    .info {
+      padding: 18px;
+      margin-top: 18px;
+    }
+    code, pre {
+      background: rgba(2, 6, 23, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      color: #bae6fd;
+    }
+    pre { padding: 14px; overflow: auto; line-height: 1.45; }
+    code { padding: 2px 6px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.20);
+      border-radius: 999px;
+      color: #cbd5e1;
+      background: rgba(15,23,42,0.72);
+      font-size: 12px;
+      margin: 5px 6px 0 0;
+    }
+    .status {
+      margin-top: 12px;
+      color: #dbeafe;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    a { color: #93c5fd; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>鸟类携带装置：三维轨迹 + 温湿度可视化</h1>
+  <p class="subtitle">这个页面用于演示最终呈现效果：导入或生成 <code>timestamp,x,y,z,temp_c,humidity_pct</code> 数据后，显示 3D 运动轨迹、当前位置播放、XY 区域热力图，并统计距离、速度、温湿度范围。真实装置采集到 GPS/GNSS 经纬高后，可先转换成局部 x/y/z 再导入。</p>
+</header>
+<main>
+  <div class="grid">
+    <aside class="card controls">
+      <h2>数据与控制</h2>
+      <p class="hint">未导入 CSV 时，页面会自动生成一段模拟飞行数据。CSV 首行建议为：<br><code>timestamp,x,y,z,temp_c,humidity_pct</code></p>
+
+      <label for="csvFile">导入 CSV</label>
+      <input id="csvFile" type="file" accept=".csv,text/csv" />
+
+      <label for="numPoints">模拟点数</label>
+      <input id="numPoints" type="number" min="60" max="5000" step="60" value="720" />
+
+      <div class="btns">
+        <button id="simulateBtn">生成模拟数据</button>
+        <button id="downloadBtn" class="secondary">下载当前 CSV</button>
+      </div>
+
+      <label for="colorMetric">3D 轨迹着色</label>
+      <select id="colorMetric">
+        <option value="time">时间</option>
+        <option value="temp_c">温度 °C</option>
+        <option value="humidity_pct">湿度 %RH</option>
+        <option value="speed_mps">速度 m/s</option>
+        <option value="z">高度 z</option>
+      </select>
+
+      <label for="heatMetric">热力图指标</label>
+      <select id="heatMetric">
+        <option value="density">停留/经过密度</option>
+        <option value="temp_c">平均温度</option>
+        <option value="humidity_pct">平均湿度</option>
+        <option value="z">平均高度</option>
+      </select>
+
+      <label for="gridSize">热力图网格数：<span id="gridSizeLabel">36</span></label>
+      <input id="gridSize" type="range" min="12" max="80" value="36" />
+
+      <label for="timeSlider">播放位置：<span id="timeLabel">-</span></label>
+      <input id="timeSlider" type="range" min="0" max="0" value="0" />
+      <div class="btns">
+        <button id="playBtn">播放</button>
+        <button id="pauseBtn" class="secondary">暂停</button>
+      </div>
+
+      <div class="stats" id="stats"></div>
+      <div class="status" id="status">正在初始化模拟数据……</div>
+    </aside>
+
+    <section>
+      <div class="card viz">
+        <div class="viz-top">
+          <h2>3D 运动轨迹</h2>
+          <span class="legend-note">可拖拽旋转、滚轮缩放；红色点为当前播放位置。</span>
+        </div>
+        <div id="plot3d"></div>
+      </div>
+
+      <div class="card viz">
+        <div class="viz-top">
+          <h2>XY 区域热力图</h2>
+          <span class="legend-note">密度图适合观察活动热点；平均温湿度图适合叠加环境信息。</span>
+        </div>
+        <div id="heatmap"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="card info">
+    <h2>真实装置数据建议</h2>
+    <div>
+      <span class="pill">timestamp：ISO 时间或 Unix 秒</span>
+      <span class="pill">x/y/z：局部坐标，单位 m</span>
+      <span class="pill">temp_c：摄氏度</span>
+      <span class="pill">humidity_pct：相对湿度 %</span>
+      <span class="pill">可选 speed_mps：速度</span>
+    </div>
+    <pre>timestamp,x,y,z,temp_c,humidity_pct
+2026-05-23T10:00:00Z,0.00,0.00,12.40,22.1,66.4
+2026-05-23T10:00:01Z,1.23,0.42,13.10,22.0,66.8
+2026-05-23T10:00:02Z,2.45,0.97,14.20,21.9,67.1</pre>
+    <p class="hint">从经纬度转换到局部坐标时，可选第一个有效定位点作为原点：x≈R·cos(lat0)·Δlon，y≈R·Δlat，z=alt-alt0；角度先转弧度，R≈6378137m。小范围飞行演示足够，跨大区域建议改用 ENU/ECEF 转换。</p>
+  </div>
+</main>
+
+<script>
+  let currentData = [];
+  let playTimer = null;
+  let playIndex = 0;
+
+  const el = (id) => document.getElementById(id);
+  const fmt = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function generateData(n = 720) {
+    const rows = [];
+    const t0 = Date.now() - n * 1000;
+    let x = 0, y = 0, angle = 0;
+    for (let i = 0; i < n; i++) {
+      angle += 0.055 + 0.028 * Math.sin(i / 38) + randn() * 0.018;
+      const speed = Math.max(0.15, 1.25 + 0.35 * Math.sin(i / 24) + 0.22 * Math.cos(i / 73) + randn() * 0.10);
+      x += Math.cos(angle) * speed + 0.03 * i / n;
+      y += Math.sin(angle) * speed + 0.18 * Math.sin(i / 42);
+      const z = Math.max(0, 18 + 11 * Math.sin(i / 45) + 5 * Math.cos(i / 91) + randn() * 1.0);
+      const temp = 22.8 - 0.018 * z + 1.2 * Math.sin(i / 140) + randn() * 0.10;
+      const hum = Math.min(98, Math.max(25, 63 + 0.25 * z + 7 * Math.cos(i / 110) + randn() * 0.8));
+      rows.push({
+        timestamp: new Date(t0 + i * 1000).toISOString(),
+        x, y, z,
+        temp_c: temp,
+        humidity_pct: hum
+      });
+    }
+    addDerived(rows);
+    return rows;
+  }
+
+  function addDerived(rows) {
+    for (let i = 0; i < rows.length; i++) {
+      if (i === 0) {
+        rows[i].speed_mps = 0;
+      } else {
+        const a = rows[i-1], b = rows[i];
+        const dt = Math.max(0.001, (new Date(b.timestamp) - new Date(a.timestamp)) / 1000 || 1);
+        const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+        rows[i].speed_mps = d / dt;
+      }
+    }
+  }
+
+  function parseCSV(text) {
+    const lines = text.trim().split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) throw new Error('CSV 至少需要表头和一行数据');
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    const aliases = {
+      timestamp: ['timestamp', 'time', 'datetime', 'date'],
+      x: ['x', 'east', 'e'],
+      y: ['y', 'north', 'n'],
+      z: ['z', 'alt', 'altitude', 'height'],
+      temp_c: ['temp_c', 'temperature', 'temperature_c', 'temp'],
+      humidity_pct: ['humidity_pct', 'humidity', 'rh', 'relative_humidity']
+    };
+    const idx = {};
+    Object.keys(aliases).forEach(key => {
+      idx[key] = headers.findIndex(h => aliases[key].includes(h));
+    });
+    const missing = Object.keys(idx).filter(k => idx[k] < 0);
+    if (missing.length) throw new Error('缺少字段：' + missing.join(', '));
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const parts = lines[i].split(',').map(v => v.trim());
+      const row = {
+        timestamp: parts[idx.timestamp],
+        x: Number(parts[idx.x]),
+        y: Number(parts[idx.y]),
+        z: Number(parts[idx.z]),
+        temp_c: Number(parts[idx.temp_c]),
+        humidity_pct: Number(parts[idx.humidity_pct])
+      };
+      if ([row.x, row.y, row.z, row.temp_c, row.humidity_pct].every(Number.isFinite)) rows.push(row);
+    }
+    if (!rows.length) throw new Error('没有解析到有效数据行');
+    addDerived(rows);
+    return rows;
+  }
+
+  function metricArray(metric) {
+    if (metric === 'time') return currentData.map((_, i) => i);
+    return currentData.map(d => Number(d[metric] ?? 0));
+  }
+
+  function metricLabel(metric) {
+    return {
+      time: '时间序号', temp_c: '温度 °C', humidity_pct: '湿度 %RH', speed_mps: '速度 m/s', z: '高度 m', density: '经过次数'
+    }[metric] || metric;
+  }
+
+  function render3D() {
+    if (!currentData.length) return;
+    const metric = el('colorMetric').value;
+    const x = currentData.map(d => d.x), y = currentData.map(d => d.y), z = currentData.map(d => d.z);
+    const colors = metricArray(metric);
+    const hover = currentData.map((d, i) =>
+      `#${i}<br>${d.timestamp}<br>x=${fmt.format(d.x)} m<br>y=${fmt.format(d.y)} m<br>z=${fmt.format(d.z)} m<br>温度=${fmt.format(d.temp_c)} °C<br>湿度=${fmt.format(d.humidity_pct)} %RH<br>速度=${fmt.format(d.speed_mps)} m/s`
+    );
+    const trace = {
+      type: 'scatter3d',
+      mode: 'lines+markers',
+      name: '轨迹',
+      x, y, z,
+      text: hover,
+      hoverinfo: 'text',
+      marker: {
+        size: 3,
+        color: colors,
+        colorscale: 'Turbo',
+        showscale: true,
+        colorbar: { title: metricLabel(metric), thickness: 14 }
+      },
+      line: { width: 5, color: 'rgba(125, 211, 252, 0.45)' }
+    };
+    const p = currentData[playIndex] || currentData[currentData.length - 1];
+    const marker = {
+      type: 'scatter3d',
+      mode: 'markers',
+      name: '当前位置',
+      x: [p.x], y: [p.y], z: [p.z],
+      marker: { size: 8, color: '#ef4444', symbol: 'diamond' },
+      hoverinfo: 'skip'
+    };
+    const layout = {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      margin: {l: 0, r: 0, b: 0, t: 12},
+      legend: {font: {color: '#e5e7eb'}},
+      scene: {
+        xaxis: { title: 'x / m', color: '#e5e7eb', gridcolor: '#334155', zerolinecolor: '#475569' },
+        yaxis: { title: 'y / m', color: '#e5e7eb', gridcolor: '#334155', zerolinecolor: '#475569' },
+        zaxis: { title: 'z / m', color: '#e5e7eb', gridcolor: '#334155', zerolinecolor: '#475569' },
+        bgcolor: 'rgba(15,23,42,0.55)',
+        camera: { eye: {x: 1.5, y: 1.55, z: 1.2} }
+      }
+    };
+    Plotly.react('plot3d', [trace, marker], layout, {responsive: true, displaylogo: false});
+  }
+
+  function computeHeatmap(metric, nGrid) {
+    const xs = currentData.map(d => d.x), ys = currentData.map(d => d.y);
+    let xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);
+    const padx = (xmax - xmin || 1) * 0.04, pady = (ymax - ymin || 1) * 0.04;
+    xmin -= padx; xmax += padx; ymin -= pady; ymax += pady;
+    const sums = Array.from({length: nGrid}, () => Array(nGrid).fill(0));
+    const counts = Array.from({length: nGrid}, () => Array(nGrid).fill(0));
+    currentData.forEach(d => {
+      const ix = Math.max(0, Math.min(nGrid - 1, Math.floor((d.x - xmin) / (xmax - xmin) * nGrid)));
+      const iy = Math.max(0, Math.min(nGrid - 1, Math.floor((d.y - ymin) / (ymax - ymin) * nGrid)));
+      counts[iy][ix] += 1;
+      if (metric !== 'density') sums[iy][ix] += Number(d[metric] ?? 0);
+    });
+    const z = counts.map((row, iy) => row.map((c, ix) => {
+      if (c === 0) return null;
+      return metric === 'density' ? c : sums[iy][ix] / c;
+    }));
+    const xCenters = Array.from({length: nGrid}, (_, i) => xmin + (i + 0.5) * (xmax - xmin) / nGrid);
+    const yCenters = Array.from({length: nGrid}, (_, i) => ymin + (i + 0.5) * (ymax - ymin) / nGrid);
+    return {xCenters, yCenters, z};
+  }
+
+  function renderHeatmap() {
+    if (!currentData.length) return;
+    const metric = el('heatMetric').value;
+    const nGrid = Number(el('gridSize').value);
+    const hm = computeHeatmap(metric, nGrid);
+    const trace = {
+      type: 'heatmap',
+      x: hm.xCenters,
+      y: hm.yCenters,
+      z: hm.z,
+      colorscale: 'Viridis',
+      hoverongaps: false,
+      colorbar: { title: metricLabel(metric), thickness: 14 }
+    };
+    const trajectory = {
+      type: 'scatter',
+      mode: 'lines',
+      name: 'XY 投影轨迹',
+      x: currentData.map(d => d.x),
+      y: currentData.map(d => d.y),
+      line: { width: 1.2, color: 'rgba(255,255,255,0.35)' },
+      hoverinfo: 'skip'
+    };
+    const layout = {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(15,23,42,0.55)',
+      margin: {l: 58, r: 12, b: 52, t: 12},
+      font: {color: '#e5e7eb'},
+      xaxis: { title: 'x / m', gridcolor: '#334155', zerolinecolor: '#475569' },
+      yaxis: { title: 'y / m', gridcolor: '#334155', zerolinecolor: '#475569', scaleanchor: 'x', scaleratio: 1 },
+      legend: {font: {color: '#e5e7eb'}}
+    };
+    Plotly.react('heatmap', [trace, trajectory], layout, {responsive: true, displaylogo: false});
+  }
+
+  function updateStats() {
+    const n = currentData.length;
+    if (!n) return;
+    let dist = 0;
+    for (let i = 1; i < n; i++) dist += Math.hypot(currentData[i].x - currentData[i-1].x, currentData[i].y - currentData[i-1].y, currentData[i].z - currentData[i-1].z);
+    const speeds = currentData.map(d => d.speed_mps).slice(1);
+    const temps = currentData.map(d => d.temp_c);
+    const hums = currentData.map(d => d.humidity_pct);
+    const zs = currentData.map(d => d.z);
+    const duration = Math.max(0, (new Date(currentData[n-1].timestamp) - new Date(currentData[0].timestamp)) / 1000 || n - 1);
+    const avg = arr => arr.reduce((a,b) => a + b, 0) / Math.max(1, arr.length);
+    const statItems = [
+      ['数据点', `${n}`],
+      ['时长', `${fmt.format(duration / 60)} min`],
+      ['总距离', `${fmt.format(dist)} m`],
+      ['平均速度', `${fmt.format(avg(speeds))} m/s`],
+      ['高度范围', `${fmt.format(Math.min(...zs))}–${fmt.format(Math.max(...zs))} m`],
+      ['温度范围', `${fmt.format(Math.min(...temps))}–${fmt.format(Math.max(...temps))} °C`],
+      ['湿度范围', `${fmt.format(Math.min(...hums))}–${fmt.format(Math.max(...hums))} %RH`],
+      ['当前点', `#${playIndex}`]
+    ];
+    el('stats').innerHTML = statItems.map(([k,v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  }
+
+  function updateTimeUI() {
+    const slider = el('timeSlider');
+    slider.max = Math.max(0, currentData.length - 1);
+    slider.value = playIndex;
+    const p = currentData[playIndex];
+    el('timeLabel').textContent = p ? `${playIndex} / ${currentData.length - 1}｜${p.timestamp}` : '-';
+  }
+
+  function updateBirdMarker(idx) {
+    if (!currentData.length) return;
+    playIndex = Math.max(0, Math.min(currentData.length - 1, idx));
+    const p = currentData[playIndex];
+    updateTimeUI();
+    updateStats();
+    try {
+      Plotly.restyle('plot3d', { x: [[p.x]], y: [[p.y]], z: [[p.z]] }, [1]);
+    } catch (e) {}
+  }
+
+  function renderAll(message = '数据已更新') {
+    playIndex = Math.min(playIndex, Math.max(0, currentData.length - 1));
+    updateTimeUI();
+    updateStats();
+    render3D();
+    renderHeatmap();
+    el('status').textContent = message;
+  }
+
+  function toCSV(rows) {
+    const header = 'timestamp,x,y,z,temp_c,humidity_pct,speed_mps';
+    const body = rows.map(d => [d.timestamp, d.x, d.y, d.z, d.temp_c, d.humidity_pct, d.speed_mps]
+      .map(v => typeof v === 'number' ? v.toFixed(4) : String(v)).join(','));
+    return [header, ...body].join('\n');
+  }
+
+  el('simulateBtn').addEventListener('click', () => {
+    const n = Number(el('numPoints').value) || 720;
+    currentData = generateData(n);
+    renderAll(`已生成 ${currentData.length} 个模拟采样点。`);
+  });
+
+  el('downloadBtn').addEventListener('click', () => {
+    const blob = new Blob([toCSV(currentData)], {type: 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bird_track_data.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  el('csvFile').addEventListener('change', async (ev) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    try {
+      currentData = parseCSV(await file.text());
+      renderAll(`已导入 ${currentData.length} 个数据点：${file.name}`);
+    } catch (err) {
+      el('status').textContent = `导入失败：${err.message}`;
+    }
+  });
+
+  el('colorMetric').addEventListener('change', render3D);
+  el('heatMetric').addEventListener('change', renderHeatmap);
+  el('gridSize').addEventListener('input', () => {
+    el('gridSizeLabel').textContent = el('gridSize').value;
+    renderHeatmap();
+  });
+  el('timeSlider').addEventListener('input', (ev) => updateBirdMarker(Number(ev.target.value)));
+
+  el('playBtn').addEventListener('click', () => {
+    clearInterval(playTimer);
+    playTimer = setInterval(() => {
+      const next = playIndex >= currentData.length - 1 ? 0 : playIndex + 1;
+      updateBirdMarker(next);
+    }, 55);
+  });
+  el('pauseBtn').addEventListener('click', () => clearInterval(playTimer));
+
+  window.addEventListener('resize', () => {
+    Plotly.Plots.resize('plot3d');
+    Plotly.Plots.resize('heatmap');
+  });
+
+  currentData = generateData(Number(el('numPoints').value));
+  renderAll(`已自动生成 ${currentData.length} 个模拟采样点。`);
+</script>
+</body>
+</html>
